@@ -1,0 +1,724 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TrackMyItem | Campus Lost & Found</title>
+
+<!-- QR Scanner Library -->
+<script src="https://unpkg.com/html5-qrcode"></script>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background: #f5f7ff;
+    color: #18213b;
+}
+
+nav {
+    min-height: 75px;
+    background: white;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 15px 8%;
+    box-shadow: 0 2px 15px #18213b12;
+    gap: 15px;
+}
+
+.logo {
+    font-size: 25px;
+    font-weight: 800;
+    color: #5146e5;
+}
+
+.logo span {
+    color: #18213b;
+}
+
+nav a {
+    color: #303954;
+    text-decoration: none;
+    margin-left: 25px;
+    font-weight: 600;
+    font-size: 14px;
+}
+
+nav a:hover {
+    color: #5146e5;
+}
+
+.hero {
+    padding: 85px 8%;
+    background: linear-gradient(120deg, #24215f, #5146e5);
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 35px;
+    min-height: 390px;
+}
+
+.hero-content {
+    max-width: 650px;
+}
+
+.tag {
+    background: #ffffff22;
+    padding: 9px 16px;
+    border-radius: 25px;
+    font-size: 13px;
+}
+
+.hero h1 {
+    font-size: 48px;
+    line-height: 1.15;
+    margin: 25px 0 18px;
+}
+
+.hero p {
+    font-size: 17px;
+    line-height: 1.7;
+    color: #e0e1ff;
+}
+
+.actions {
+    display: flex;
+    gap: 14px;
+    margin-top: 28px;
+    flex-wrap: wrap;
+}
+
+.btn {
+    padding: 14px 23px;
+    border-radius: 9px;
+    text-decoration: none;
+    font-weight: bold;
+    display: inline-block;
+    border: none;
+    cursor: pointer;
+}
+
+.primary {
+    background: white;
+    color: #5146e5;
+}
+
+.secondary {
+    border: 1px solid #ffffff99;
+    color: white;
+    background: transparent;
+}
+
+.hero-icon {
+    width: 150px;
+    height: 150px;
+    background: #ffffff18;
+    border-radius: 35px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 85px;
+    font-weight: bold;
+}
+
+section {
+    padding: 65px 8%;
+}
+
+.section-title {
+    text-align: center;
+    font-size: 30px;
+    margin-bottom: 12px;
+}
+
+.subtitle {
+    text-align: center;
+    color: #778099;
+    margin-bottom: 38px;
+}
+
+.search-box {
+    max-width: 700px;
+    margin: 0 auto 40px;
+    display: flex;
+    background: white;
+    padding: 9px;
+    border-radius: 12px;
+    box-shadow: 0 5px 25px #202b5010;
+}
+
+.search-box input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    outline: 0;
+    padding: 12px;
+    font-size: 15px;
+}
+
+.search-box button {
+    border: 0;
+    background: #5146e5;
+    color: white;
+    padding: 13px 24px;
+    border-radius: 8px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.cards {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 22px;
+}
+
+.card {
+    background: white;
+    padding: 28px;
+    border-radius: 16px;
+    box-shadow: 0 5px 25px #202b500c;
+}
+
+.card-icon {
+    width: 48px;
+    height: 48px;
+    background: #eeedff;
+    color: #5146e5;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 25px;
+    font-weight: bold;
+    margin-bottom: 17px;
+}
+
+.card h3 {
+    font-size: 20px;
+    margin-bottom: 12px;
+}
+
+.card p {
+    color: #778099;
+    line-height: 1.6;
+    font-size: 14px;
+}
+
+.card a {
+    display: inline-block;
+    margin-top: 20px;
+    color: #5146e5;
+    text-decoration: none;
+    font-weight: bold;
+}
+
+.card a:hover {
+    text-decoration: underline;
+}
+
+/* QR Scanner Section */
+.qr-section {
+    background: #ffffff;
+}
+
+.qr-panel {
+    max-width: 700px;
+    margin: auto;
+    background: #f5f7ff;
+    border-radius: 18px;
+    padding: 35px;
+    text-align: center;
+}
+
+.qr-panel h2 {
+    color: #5146e5;
+    margin-bottom: 12px;
+}
+
+.qr-panel p {
+    color: #778099;
+    line-height: 1.7;
+    margin-bottom: 22px;
+}
+
+.qr-button {
+    background: #5146e5;
+    color: white;
+}
+
+.qr-button:hover {
+    background: #3930b8;
+}
+
+#qr-reader {
+    width: 100%;
+    max-width: 450px;
+    margin: 25px auto 0;
+    display: none;
+}
+
+#qr-message {
+    margin-top: 15px;
+    font-size: 14px;
+    color: #5146e5;
+    line-height: 1.6;
+}
+
+.report {
+    background: #eeedff;
+}
+
+.report-panel {
+    max-width: 800px;
+    margin: auto;
+    background: white;
+    border-radius: 18px;
+    padding: 35px;
+    text-align: center;
+}
+
+.report-panel p {
+    color: #778099;
+    line-height: 1.7;
+    margin: 12px 0 22px;
+}
+
+footer {
+    background: #191b3c;
+    color: #d7d8ed;
+    padding: 30px 8%;
+    text-align: center;
+    font-size: 14px;
+}
+
+@media(max-width: 750px) {
+    nav {
+        padding: 15px 5%;
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+
+    nav a {
+        margin-left: 10px;
+    }
+
+    .hero {
+        padding: 60px 6%;
+    }
+
+    .hero h1 {
+        font-size: 36px;
+    }
+
+    .hero-icon {
+        display: none;
+    }
+
+    section {
+        padding: 50px 6%;
+    }
+
+    .cards {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media(max-width: 400px) {
+    nav a {
+        font-size: 12px;
+        margin-left: 5px;
+    }
+
+    .hero h1 {
+        font-size: 32px;
+    }
+
+    .search-box {
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .search-box button {
+        width: 100%;
+    }
+
+    .report-panel,
+    .qr-panel {
+        padding: 25px 18px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<nav>
+    <div class="logo">Track<span>MyItem.</span></div>
+
+    <div>
+        <a href="#home">Home</a>
+        <a href="#features">Features</a>
+        <a href="#access">Portal Access</a>
+        <a href="#qr">Scan QR</a>
+    </div>
+</nav>
+
+<header class="hero" id="home">
+    <div class="hero-content">
+
+        <span class="tag">VVIT Campus Lost & Found Portal</span>
+
+        <h1>
+            Lost Something?<br>
+            Let's Find It Together.
+        </h1>
+
+        <p>
+            A smart and simple campus platform to report lost items,
+            share found belongings and help students reunite with
+            their valuable items.
+        </p>
+
+        <div class="actions">
+            <a class="btn primary" href="#access">
+                Get Started
+            </a>
+
+            <a class="btn secondary" href="#features">
+                Explore Features
+            </a>
+        </div>
+    </div>
+
+    <div class="hero-icon">T</div>
+</header>
+
+<section id="features">
+
+    <h2 class="section-title">How Can We Help You?</h2>
+
+    <p class="subtitle">
+        Everything you need to recover your belongings on campus.
+    </p>
+
+    <div class="search-box">
+        <input
+            type="text"
+            id="homeSearch"
+            placeholder="Search for an item..."
+        >
+
+        <button type="button" id="searchBtn">
+            Search
+        </button>
+    </div>
+
+    <div class="cards">
+
+        <div class="card">
+            <div class="card-icon">L</div>
+            <h3>Lost an Item?</h3>
+            <p>
+                Lost your phone, ID card, books or any personal
+                belonging? Report it so others can help you find it.
+            </p>
+            <a href="report.html">Student: Report Lost Item</a>
+            <br>
+            <a href="guest-report.html">Guest: Report Lost Item</a>
+        </div>
+
+        <div class="card">
+            <div class="card-icon">F</div>
+            <h3>Found an Item?</h3>
+            <p>
+                Found something on campus? Share its details and
+                help return it to its rightful owner.
+            </p>
+            <a href="report.html">Student: Report Found Item</a>
+            <br>
+            <a href="guest-report.html">Guest: Report Found Item</a>
+        </div>
+
+        <div class="card">
+            <div class="card-icon">R</div>
+            <h3>Recover Your Item</h3>
+            <p>
+                Search reported items and use the student portal
+                to submit a claim request.
+            </p>
+            <a href="login.html">Student Login</a>
+        </div>
+
+    </div>
+</section>
+
+<section id="access">
+
+    <h2 class="section-title">Choose Your Portal</h2>
+
+    <p class="subtitle">
+        Select your access type to continue to TrackMyItem.
+    </p>
+
+    <div class="cards">
+
+        <div class="card">
+            <div class="card-icon">S</div>
+
+            <h3>Student Portal</h3>
+
+            <p>
+                Students can register or log in, report lost and
+                found items, search belongings and submit claim requests.
+            </p>
+
+            <a href="login.html">Student Login →</a>
+            <br>
+            <a href="register.html">New Student? Register →</a>
+        </div>
+
+        <div class="card">
+            <div class="card-icon">F</div>
+
+            <h3>Faculty Portal</h3>
+
+            <p>
+                Faculty members can review student and guest reports,
+                view guest contact details and manage claim requests.
+            </p>
+
+            <a href="faculty-login.html">Faculty Login →</a>
+        </div>
+
+        <div class="card">
+            <div class="card-icon">G</div>
+
+            <h3>Guest Portal</h3>
+
+            <p>
+                College fest visitors and guests can report lost
+                or found items without registration or login.
+            </p>
+
+            <a href="guest-report.html">Continue as Guest →</a>
+        </div>
+
+    </div>
+</section>
+
+<!-- QR SCANNER -->
+<section class="qr-section" id="qr">
+
+    <div class="qr-panel">
+
+        <h2>Scan QR Code</h2>
+
+        <p>
+            College visitors can scan the TrackMyItem QR code
+            to open the Guest Report page directly.
+        </p>
+
+        <button
+            type="button"
+            class="btn qr-button"
+            id="startScanner"
+        >
+            Scan QR Code
+        </button>
+
+        <div id="qr-reader"></div>
+
+        <p id="qr-message">
+            Click the button and allow camera access to scan a QR code.
+        </p>
+
+    </div>
+
+</section>
+
+<section class="report" id="report">
+
+    <div class="report-panel">
+
+        <h2>Every Item Deserves to Find Its Owner</h2>
+
+        <p>
+            Be part of a helpful campus community.
+            Report lost or found belongings and make
+            someone's day better.
+        </p>
+
+        <div class="actions" style="justify-content:center">
+
+            <a
+                class="btn"
+                style="background:#5146e5;color:white"
+                href="guest-report.html"
+            >
+                Guest Report
+            </a>
+
+            <a
+                class="btn"
+                style="background:#e9e8ff;color:#5146e5"
+                href="login.html"
+            >
+                Student Login
+            </a>
+
+        </div>
+
+    </div>
+</section>
+
+<footer>
+    <p>
+        Copyright 2026 TrackMyItem |
+        VVIT Campus Lost and Found Management System
+    </p>
+
+    <p style="margin-top:8px">
+        Making campus life easier, one recovered item at a time.
+    </p>
+</footer>
+
+<script>
+document.getElementById('searchBtn').addEventListener('click', () => {
+    const searchValue =
+        document.getElementById('homeSearch').value.trim();
+
+    if (searchValue) {
+        window.location.href =
+            'search.html?search=' + encodeURIComponent(searchValue);
+    } else {
+        window.location.href = 'search.html';
+    }
+});
+
+document.getElementById('homeSearch').addEventListener('keydown', event => {
+    if (event.key === 'Enter') {
+        document.getElementById('searchBtn').click();
+    }
+});
+
+// QR Scanner
+let html5QrCode = null;
+let scannerRunning = false;
+
+const startButton = document.getElementById('startScanner');
+const reader = document.getElementById('qr-reader');
+const message = document.getElementById('qr-message');
+
+startButton.addEventListener('click', async () => {
+
+    if (scannerRunning) {
+        return;
+    }
+
+    if (typeof Html5Qrcode === 'undefined') {
+        message.textContent =
+            'QR scanner library could not load. Please check your internet connection.';
+        return;
+    }
+
+    reader.style.display = 'block';
+    startButton.disabled = true;
+    startButton.textContent = 'Starting Camera...';
+
+    message.textContent =
+        'Please allow camera permission when your browser asks.';
+
+    try {
+
+        html5QrCode = new Html5Qrcode('qr-reader');
+
+        await html5QrCode.start(
+            { facingMode: 'environment' },
+            {
+                fps: 10,
+                qrbox: { width: 250, height: 250 }
+            },
+
+            async (decodedText) => {
+
+                let scannedURL;
+
+                try {
+                    scannedURL = new URL(decodedText);
+                } catch {
+                    message.textContent =
+                        'Invalid QR code. Please scan the TrackMyItem Guest Report QR code.';
+                    return;
+                }
+
+                const isGuestReport =
+                    scannedURL.pathname.endsWith('/guest-report.html') ||
+                    scannedURL.pathname === 'guest-report.html';
+
+                if (
+                    scannedURL.protocol !== 'http:' &&
+                    scannedURL.protocol !== 'https:'
+                ) {
+                    message.textContent = 'Invalid QR code link.';
+                    return;
+                }
+
+                if (!isGuestReport) {
+                    message.textContent =
+                        'This QR code is not a TrackMyItem Guest Report QR code.';
+                    return;
+                }
+
+                message.textContent =
+                    'QR code scanned successfully! Opening Guest Report...';
+
+                if (scannerRunning) {
+                    scannerRunning = false;
+
+                    try {
+                        await html5QrCode.stop();
+                    } catch (error) {
+                        console.log('Scanner stop:', error);
+                    }
+
+                    window.location.href = scannedURL.href;
+                }
+            },
+
+            () => {
+                // Ignore unsuccessful frame scans.
+            }
+        );
+
+        scannerRunning = true;
+        startButton.textContent = 'Camera Started';
+
+        message.textContent =
+            'Camera is active. Place the QR code inside the scanning box.';
+
+    } catch (error) {
+
+        console.error('QR scanner error:', error);
+
+        reader.style.display = 'none';
+
+        message.textContent =
+            'Unable to access camera. Please allow camera permission and try again.';
+
+        startButton.disabled = false;
+        startButton.textContent = 'Scan QR Code';
+    }
+
+});
+</script>
+
+</body>
+</html>

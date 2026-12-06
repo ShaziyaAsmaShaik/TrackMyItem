@@ -1,0 +1,164 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Faculty Login | TrackMyItem</title>
+    <style>
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #e0e7ff, #f5f3ff);
+        }
+
+        .login-box {
+            background: white;
+            width: 90%;
+            max-width: 420px;
+            padding: 35px;
+            border-radius: 16px;
+            box-shadow: 0 10px 35px rgba(0,0,0,0.1);
+        }
+
+        h1 {
+            text-align: center;
+            color: #3730a3;
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 28px;
+        }
+
+        label {
+            display: block;
+            margin: 15px 0 7px;
+            font-weight: bold;
+        }
+
+        input {
+            width: 100%;
+            padding: 13px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            font-size: 15px;
+        }
+
+        button {
+            width: 100%;
+            margin-top: 24px;
+            padding: 14px;
+            border: none;
+            border-radius: 8px;
+            background: #4338ca;
+            color: white;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #312e81;
+        }
+
+        #message {
+            text-align: center;
+            margin-top: 15px;
+            color: #dc2626;
+        }
+
+        .back {
+            text-align: center;
+            margin-top: 20px;
+        }
+
+        a { color: #4338ca; }
+    </style>
+</head>
+<body>
+
+    <div class="login-box">
+        <h1>Faculty Login</h1>
+        <p class="subtitle">TrackMyItem Faculty Portal</p>
+
+        <form id="facultyLoginForm">
+            <label for="email">College Email</label>
+            <input
+                type="email"
+                id="email"
+                placeholder="Enter faculty email"
+                required
+            >
+
+            <label for="password">Password</label>
+            <input
+                type="password"
+                id="password"
+                placeholder="Enter password"
+                required
+            >
+
+            <button type="submit" id="loginButton">
+                Login as Faculty
+            </button>
+        </form>
+
+        <p id="message" role="alert"></p>
+
+        <div class="back">
+            <a href="login.html">Back to Student Login</a>
+        </div>
+    </div>
+
+    <script>
+        const form = document.getElementById('facultyLoginForm');
+        const message = document.getElementById('message');
+        const button = document.getElementById('loginButton');
+
+        form.addEventListener('submit', async function(event) {
+            event.preventDefault();
+
+            message.textContent = '';
+            button.disabled = true;
+            button.textContent = 'Logging in...';
+
+            try {
+                const response = await fetch('/api/faculty/login', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        email: document.getElementById('email').value,
+                        password: document.getElementById('password').value
+                    })
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.message || 'Login failed.');
+                }
+
+                window.location.href = 'faculty-dashboard.html';
+
+            } catch (error) {
+                message.textContent = error.message;
+            } finally {
+                button.disabled = false;
+                button.textContent = 'Login as Faculty';
+            }
+        });
+    </script>
+
+</body>
+</html>

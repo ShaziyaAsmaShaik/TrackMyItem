@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Guest Report - TrackMyItem</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #f3f6fb;
+            padding: 25px 15px;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 20px auto;
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 18px rgba(0,0,0,0.08);
+        }
+
+        h1 {
+            text-align: center;
+            color: #173b70;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 25px;
+        }
+
+        label {
+            display: block;
+            font-weight: bold;
+            margin: 16px 0 7px;
+            color: #333;
+        }
+
+        input, textarea, select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ccc;
+            border-radius: 7px;
+            font-size: 15px;
+        }
+
+        textarea {
+            min-height: 100px;
+            resize: vertical;
+        }
+
+        button {
+            width: 100%;
+            padding: 13px;
+            margin-top: 22px;
+            background: #1769aa;
+            color: white;
+            border: none;
+            border-radius: 7px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #104d80;
+        }
+
+        #message {
+            margin-top: 18px;
+            text-align: center;
+            font-weight: bold;
+        }
+
+        .back-link {
+            display: block;
+            text-align: center;
+            margin-top: 20px;
+            color: #1769aa;
+            text-decoration: none;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+        <h1>TrackMyItem</h1>
+        <p class="subtitle">Guest Lost & Found Report – VVIT</p>
+
+        <form id="guestForm" enctype="multipart/form-data">
+
+            <label for="type">Report Type</label>
+            <select id="type" name="type" required>
+                <option value="">Select Report Type</option>
+                <option value="Lost">Lost Item</option>
+                <option value="Found">Found Item</option>
+            </select>
+
+            <label for="itemName">Item Name</label>
+            <input
+                type="text"
+                id="itemName"
+                name="itemName"
+                placeholder="Enter item name"
+                required
+            >
+
+            <label for="description">Item Description</label>
+            <textarea
+                id="description"
+                name="description"
+                placeholder="Describe the item"
+                required
+            ></textarea>
+
+            <label for="date">Date</label>
+            <input
+                type="date"
+                id="date"
+                name="date"
+                required
+            >
+
+            <label for="location">Location</label>
+            <input
+                type="text"
+                id="location"
+                name="location"
+                placeholder="Where was it lost or found?"
+                required
+            >
+
+            <label for="photo">Upload Item Photo (Optional)</label>
+            <input
+                type="file"
+                id="photo"
+                name="photo"
+                accept="image/*"
+            >
+
+            <label for="guestName">Your Name</label>
+            <input
+                type="text"
+                id="guestName"
+                name="guestName"
+                placeholder="Enter your name"
+                required
+            >
+
+            <label for="guestPhone">Mobile Number</label>
+            <input
+                type="tel"
+                id="guestPhone"
+                name="guestPhone"
+                placeholder="Enter your mobile number"
+                pattern="[+]?[0-9]{10,15}"
+                title="Enter a valid mobile number with 10 to 15 digits"
+                required
+            >
+
+            <button type="submit" id="submitButton">
+                Submit Report
+            </button>
+
+        </form>
+
+        <p id="message"></p>
+
+        <a href="index.html" class="back-link">Back to Home</a>
+    </div>
+
+    <script>
+        const guestForm = document.getElementById("guestForm");
+        const message = document.getElementById("message");
+        const submitButton = document.getElementById("submitButton");
+
+        guestForm.addEventListener("submit", async function(event) {
+            event.preventDefault();
+
+            const formData = new FormData(guestForm);
+
+            submitButton.disabled = true;
+            submitButton.textContent = "Submitting...";
+            message.textContent = "";
+
+            try {
+                const response = await fetch("/api/guest/items", {
+                    method: "POST",
+                    body: formData
+                });
+
+                const result = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(result.message || "Report submission failed");
+                }
+
+                message.style.color = "green";
+                message.textContent =
+                    "Report submitted successfully! Faculty will review your report.";
+
+                guestForm.reset();
+
+            } catch (error) {
+                message.style.color = "red";
+                message.textContent = error.message;
+            } finally {
+                submitButton.disabled = false;
+                submitButton.textContent = "Submit Report";
+            }
+        });
+    </script>
+
+</body>
+</html>

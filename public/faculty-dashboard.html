@@ -1,0 +1,436 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Faculty Dashboard | TrackMyItem</title>
+
+    <style>
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f3f4f6;
+            color: #1f2937;
+        }
+
+        header {
+            background: #3730a3;
+            color: white;
+            padding: 20px 6%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        header h1 { margin: 0; font-size: 24px; }
+
+        button {
+            border: none;
+            padding: 11px 17px;
+            border-radius: 7px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        #logoutBtn {
+            background: white;
+            color: #3730a3;
+        }
+
+        main {
+            width: 90%;
+            max-width: 1100px;
+            margin: 30px auto;
+        }
+
+        .welcome, .item-card, .claim-card {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 8px #0000000d;
+            overflow-wrap: anywhere;
+        }
+
+        .welcome h2 { margin-top: 0; }
+
+        #items, #claims {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 20px;
+        }
+
+        .item-card img {
+            width: 100%;
+            height: 180px;
+            object-fit: cover;
+            border-radius: 8px;
+            margin-top: 12px;
+        }
+
+        .type, .source {
+            display: inline-block;
+            padding: 6px 10px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: bold;
+            margin: 5px 5px 5px 0;
+        }
+
+        .type {
+            background: #e0e7ff;
+            color: #3730a3;
+        }
+
+        .source {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .guest-details {
+            background: #f0f9ff;
+            border-left: 4px solid #0284c7;
+            padding: 12px;
+            border-radius: 7px;
+            margin-top: 14px;
+        }
+
+        .guest-details h4 {
+            margin: 0 0 10px;
+            color: #075985;
+        }
+
+        .status {
+            font-weight: bold;
+            color: #92400e;
+        }
+
+        .actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 15px;
+        }
+
+        .approve { background: #15803d; color: white; }
+        .reject { background: #dc2626; color: white; }
+        .details { background: #e0e7ff; color: #3730a3; }
+
+        .claim-details {
+            display: none;
+            background: #f9fafb;
+            padding: 12px;
+            border-radius: 8px;
+            margin-top: 12px;
+        }
+
+        .section-message {
+            margin: 15px 0 25px;
+        }
+
+        @media (max-width: 500px) {
+            header { padding: 18px 5%; }
+            main { width: 92%; }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h1>TrackMyItem - Faculty Portal</h1>
+    <button id="logoutBtn">Logout</button>
+</header>
+
+<main>
+    <section class="welcome">
+        <h2 id="welcomeName">Welcome, Faculty!</h2>
+        <p id="collegeName">Loading college...</p>
+        <p>Review Lost and Found reports and student claim requests.</p>
+    </section>
+
+    <h2>Lost & Found Reports</h2>
+    <p id="message" class="section-message">Loading reports...</p>
+    <section id="items"></section>
+
+    <hr style="margin:35px 0;">
+
+    <h2>Student Claim Requests</h2>
+    <p id="claimMessage" class="section-message">Loading claim requests...</p>
+    <section id="claims"></section>
+</main>
+
+<script>
+    const message = document.getElementById('message');
+    const itemsContainer = document.getElementById('items');
+    const claimMessage = document.getElementById('claimMessage');
+    const claimsContainer = document.getElementById('claims');
+
+    async function loadDashboard() {
+        try {
+            const meResponse = await fetch('/api/me');
+
+            if (!meResponse.ok) {
+                window.location.href = 'faculty-login.html';
+                return;
+            }
+
+            const user = await meResponse.json();
+
+            if (user.role !== 'Faculty') {
+                window.location.href = 'login.html';
+                return;
+            }
+
+            document.getElementById('welcomeName').textContent =
+                'Welcome, ' + user.name + '!';
+
+            document.getElementById('collegeName').textContent =
+                'College: ' + user.college;
+
+            await loadItems();
+            await loadClaims();
+
+        } catch (error) {
+            message.textContent = error.message;
+        }
+    }
+
+    async function loadItems() {
+        const response = await fetch('/api/faculty/items');
+
+        if (!response.ok) {
+            throw new Error('Unable to load reports.');
+        }
+
+        const items = await response.json();
+        itemsContainer.innerHTML = '';
+
+        if (!Array.isArray(items) || items.length === 0) {
+            message.textContent = 'No Lost or Found reports yet.';
+            return;
+        }
+
+        message.textContent = items.length + ' report(s) found.';
+
+        items.forEach(item => {
+            const card = document.createElement('article');
+            card.className = 'item-card';
+
+            const title = document.createElement('h3');
+            title.textContent = item.itemName || 'Unnamed Item';
+
+            const type = document.createElement('span');
+            type.className = 'type';
+            type.textContent = item.type || 'Unknown';
+
+            const source = document.createElement('span');
+            source.className = 'source';
+            source.textContent =
+                item.reportSource === 'Guest'
+                    ? 'Guest Report'
+                    : 'Student Report';
+
+            const description = document.createElement('p');
+            description.textContent =
+                'Description: ' + (item.description || 'Not provided');
+
+            const date = document.createElement('p');
+            date.textContent = 'Date: ' +
+                (item.date
+                    ? new Date(item.date).toLocaleDateString()
+                    : 'Not available');
+
+            const location = document.createElement('p');
+            location.textContent =
+                'Location: ' + (item.location || 'Not provided');
+
+            const status = document.createElement('p');
+            status.textContent =
+                'Status: ' + (item.status || 'Pending');
+            status.className = 'status';
+
+            card.append(
+                title,
+                type,
+                source,
+                description,
+                date,
+                location,
+                status
+            );
+
+            // Guest contact details are visible only in Faculty Dashboard.
+            if (item.reportSource === 'Guest') {
+                const guestBox = document.createElement('div');
+                guestBox.className = 'guest-details';
+
+                const guestHeading = document.createElement('h4');
+                guestHeading.textContent = 'Guest Contact Details';
+
+                const guestName = document.createElement('p');
+                guestName.textContent =
+                    'Guest Name: ' + (item.guestName || 'Not available');
+
+                const guestPhone = document.createElement('p');
+                guestPhone.textContent =
+                    'Mobile Number: ' + (item.guestPhone || 'Not available');
+
+                guestBox.append(guestHeading, guestName, guestPhone);
+                card.appendChild(guestBox);
+            }
+
+            if (item.photo) {
+                const image = document.createElement('img');
+                image.src = item.photo;
+                image.alt = item.itemName || 'Reported item photo';
+                card.appendChild(image);
+            }
+
+            itemsContainer.appendChild(card);
+        });
+    }
+
+    async function loadClaims() {
+        const response = await fetch('/api/faculty/claims');
+
+        if (!response.ok) {
+            throw new Error('Unable to load claim requests.');
+        }
+
+        const claims = await response.json();
+        claimsContainer.innerHTML = '';
+
+        if (!Array.isArray(claims) || claims.length === 0) {
+            claimMessage.textContent = 'No claim requests found.';
+            return;
+        }
+
+        claimMessage.textContent =
+            claims.length + ' claim request(s) found.';
+
+        claims.forEach(claim => {
+            const card = document.createElement('article');
+            card.className = 'claim-card';
+
+            const item = claim.item || {};
+            const student = claim.student || {};
+
+            const heading = document.createElement('h3');
+            heading.textContent = 'Item: ' +
+                (item.itemName || claim.itemName || 'Item details unavailable');
+
+            const studentName = document.createElement('p');
+            studentName.textContent = 'Student: ' +
+                (student.name || 'Student details unavailable');
+
+            const email = document.createElement('p');
+            email.textContent = 'Student Email: ' +
+                (student.email || 'Not available');
+
+            const status = document.createElement('p');
+            status.className = 'status';
+            status.textContent = 'Claim Status: ' + claim.status;
+
+            const details = document.createElement('div');
+            details.className = 'claim-details';
+
+            const description = document.createElement('p');
+            description.textContent = 'Claim Message: ' +
+                (claim.message || 'No message provided.');
+
+            details.append(description);
+
+            const toggle = document.createElement('button');
+            toggle.className = 'details';
+            toggle.textContent = 'View Details';
+
+            toggle.addEventListener('click', () => {
+                const isVisible = details.style.display === 'block';
+                details.style.display = isVisible ? 'none' : 'block';
+            });
+
+            card.append(heading, studentName, email, status, toggle, details);
+
+            if (claim.status === 'Pending') {
+                const actions = document.createElement('div');
+                actions.className = 'actions';
+
+                const approve = document.createElement('button');
+                approve.className = 'approve';
+                approve.textContent = 'Approve';
+
+                approve.addEventListener('click', () => {
+                    reviewClaim(claim._id, 'Approved');
+                });
+
+                const reject = document.createElement('button');
+                reject.className = 'reject';
+                reject.textContent = 'Reject';
+
+                reject.addEventListener('click', () => {
+                    reviewClaim(claim._id, 'Rejected');
+                });
+
+                actions.append(approve, reject);
+                card.appendChild(actions);
+            }
+
+            claimsContainer.appendChild(card);
+        });
+    }
+
+    async function reviewClaim(claimId, status) {
+        const action = status === 'Approved' ? 'approve' : 'reject';
+
+        if (!confirm('Are you sure you want to ' + action + ' this claim?')) {
+            return;
+        }
+
+        try {
+            const response = await fetch(
+                '/api/faculty/claims/' + claimId,
+                {
+                    method: 'PATCH',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ status })
+                }
+            );
+
+            const result = await response.json();
+
+            if (!response.ok) {
+                alert(result.message || 'Unable to review claim.');
+                return;
+            }
+
+            alert(result.message);
+            await loadItems();
+            await loadClaims();
+
+        } catch (error) {
+            alert('Something went wrong while reviewing the claim.');
+            console.error(error);
+        }
+    }
+
+    document.getElementById('logoutBtn').addEventListener('click', async () => {
+        try {
+            await fetch('/api/logout', { method: 'POST' });
+        } finally {
+            window.location.href = 'faculty-login.html';
+        }
+    });
+
+    loadDashboard();
+</script>
+
+</body>
+</html>

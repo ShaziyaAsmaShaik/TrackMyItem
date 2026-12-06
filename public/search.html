@@ -1,0 +1,551 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Search Items | TrackMyItem</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #f5f7ff;
+    color: #18213b;
+}
+
+header {
+    background: #24215f;
+    color: white;
+    padding: 18px 8%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+}
+
+header a {
+    color: white;
+    text-decoration: none;
+}
+
+#logoutBtn {
+    background: #ef4444;
+    color: white;
+    border: none;
+    padding: 10px 18px;
+    border-radius: 7px;
+    cursor: pointer;
+    font-size: 14px;
+}
+
+main {
+    max-width: 1000px;
+    margin: 35px auto;
+    padding: 0 18px;
+}
+
+h1, h2.section-heading {
+    text-align: center;
+    color: #5146e5;
+}
+
+.intro {
+    text-align: center;
+    color: #778099;
+}
+
+.search-area {
+    display: flex;
+    gap: 10px;
+    margin: 25px 0;
+}
+
+input, select, textarea {
+    padding: 13px;
+    border: 1px solid #dce0ed;
+    border-radius: 8px;
+    font-size: 15px;
+}
+
+input {
+    flex: 1;
+    min-width: 0;
+}
+
+select { background: white; }
+
+.items {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 20px;
+}
+
+.card {
+    background: white;
+    padding: 20px;
+    border-radius: 13px;
+    box-shadow: 0 5px 20px #202b5010;
+}
+
+.card img {
+    width: 100%;
+    height: 170px;
+    object-fit: cover;
+    border-radius: 9px;
+}
+
+.tag {
+    font-weight: bold;
+    color: #5146e5;
+}
+
+.card h2 { font-size: 20px; }
+
+.card p {
+    color: #667085;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.status {
+    display: inline-block;
+    padding: 8px 13px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: bold;
+    margin-top: 8px;
+}
+
+.pending {
+    background: #fff3cd;
+    color: #856404;
+}
+
+.claimed {
+    background: #dbeafe;
+    color: #1e40af;
+}
+
+.returned, .approved {
+    background: #d1fae5;
+    color: #065f46;
+}
+
+.rejected {
+    background: #fee2e2;
+    color: #991b1b;
+}
+
+.claim-form {
+    margin-top: 15px;
+    border-top: 1px solid #e5e7eb;
+    padding-top: 15px;
+}
+
+.claim-form textarea {
+    width: 100%;
+    min-height: 90px;
+    resize: vertical;
+    font-family: Arial, sans-serif;
+}
+
+.claim-btn {
+    width: 100%;
+    margin-top: 10px;
+    padding: 11px;
+    border: none;
+    border-radius: 7px;
+    background: #5146e5;
+    color: white;
+    cursor: pointer;
+    font-weight: bold;
+}
+
+.claim-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.claim-feedback {
+    font-size: 13px;
+    margin-top: 8px;
+}
+
+.section {
+    margin-top: 45px;
+}
+
+.claim-card {
+    background: white;
+    padding: 18px;
+    margin-bottom: 15px;
+    border-radius: 12px;
+    box-shadow: 0 5px 20px #202b5010;
+}
+
+#message, #claimsMessage {
+    text-align: center;
+    color: #667085;
+}
+
+@media(max-width: 550px) {
+    .search-area { flex-direction: column; }
+    header { padding: 16px 5%; }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <a href="index.html">← Back to TrackMyItem</a>
+    <button id="logoutBtn" type="button">Logout</button>
+</header>
+
+<main>
+
+<h1>Search Lost & Found Items</h1>
+<p class="intro">Find items reported on campus.</p>
+
+<div class="search-area">
+    <input
+        type="text"
+        id="search"
+        placeholder="Search item name, description or location..."
+    >
+
+    <select id="type">
+        <option value="">All Items</option>
+        <option value="Lost">Lost Items</option>
+        <option value="Found">Found Items</option>
+    </select>
+</div>
+
+<p id="message">Checking login...</p>
+<div class="items" id="items"></div>
+
+<section class="section">
+    <h2 class="section-heading">My Claim Requests</h2>
+    <p class="intro">Check the status of your submitted claims.</p>
+    <p id="claimsMessage">Loading your claims...</p>
+    <div id="myClaims"></div>
+</section>
+
+</main>
+
+<script>
+const searchInput = document.getElementById('search');
+const typeSelect = document.getElementById('type');
+const itemsBox = document.getElementById('items');
+const message = document.getElementById('message');
+const logoutBtn = document.getElementById('logoutBtn');
+const myClaimsBox = document.getElementById('myClaims');
+const claimsMessage = document.getElementById('claimsMessage');
+
+const urlParams = new URLSearchParams(window.location.search);
+searchInput.value = urlParams.get('search') || '';
+
+function createStatus(statusText) {
+    const status = document.createElement('span');
+    status.className = 'status';
+
+    const className = String(statusText || 'Pending').toLowerCase();
+    status.classList.add(className);
+    status.textContent = 'Status: ' + (statusText || 'Pending');
+
+    return status;
+}
+
+// Logout
+logoutBtn.addEventListener('click', async () => {
+    logoutBtn.disabled = true;
+    logoutBtn.textContent = 'Logging out...';
+
+    try {
+        const response = await fetch('/api/logout', {
+            method: 'POST'
+        });
+
+        if (!response.ok) {
+            throw new Error('Logout failed. Please try again.');
+        }
+
+        window.location.replace('login.html');
+
+    } catch (error) {
+        alert(error.message);
+        logoutBtn.disabled = false;
+        logoutBtn.textContent = 'Logout';
+    }
+});
+
+// Check login
+async function checkLogin() {
+    try {
+        const response = await fetch('/api/me');
+
+        if (!response.ok) {
+            window.location.replace('login.html');
+            return false;
+        }
+
+        const user = await response.json();
+
+        if (user.role !== 'Student') {
+            window.location.replace('login.html');
+            return false;
+        }
+
+        return true;
+
+    } catch (error) {
+        window.location.replace('login.html');
+        return false;
+    }
+}
+
+// Submit a claim
+async function submitClaim(itemId, textarea, button, feedback) {
+    const claimMessage = textarea.value.trim();
+
+    if (!claimMessage) {
+        feedback.textContent = 'Please explain why this item belongs to you.';
+        feedback.style.color = '#dc2626';
+        return;
+    }
+
+    button.disabled = true;
+    button.textContent = 'Submitting...';
+    feedback.textContent = '';
+
+    try {
+        const response = await fetch(
+            `/api/items/${encodeURIComponent(itemId)}/claims`,
+            {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    message: claimMessage
+                })
+            }
+        );
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            throw new Error(result.message || result.error ||
+                'Unable to submit claim.');
+        }
+
+        feedback.textContent = 'Claim request submitted successfully!';
+        feedback.style.color = '#059669';
+        textarea.disabled = true;
+        button.textContent = 'Claim Submitted';
+
+        await loadMyClaims();
+
+    } catch (error) {
+        feedback.textContent = error.message;
+        feedback.style.color = '#dc2626';
+        button.disabled = false;
+        button.textContent = 'Submit Claim';
+    }
+}
+
+// Load items
+async function loadItems() {
+    message.textContent = 'Loading items...';
+    itemsBox.replaceChildren();
+
+    try {
+        const params = new URLSearchParams();
+
+        if (searchInput.value.trim()) {
+            params.set('search', searchInput.value.trim());
+        }
+
+        if (typeSelect.value) {
+            params.set('type', typeSelect.value);
+        }
+
+        const response = await fetch('/api/items?' + params.toString());
+
+        if (response.status === 401) {
+            window.location.replace('login.html');
+            return;
+        }
+
+        if (!response.ok) {
+            throw new Error('Unable to load items.');
+        }
+
+        const items = await response.json();
+
+        if (!Array.isArray(items) || items.length === 0) {
+            message.textContent = 'No items found.';
+            return;
+        }
+
+        message.textContent = items.length + ' item(s) found';
+
+        items.forEach(item => {
+            const card = document.createElement('div');
+            card.className = 'card';
+
+            if (item.photo) {
+                const img = document.createElement('img');
+                img.src = item.photo;
+                img.alt = item.itemName || 'Reported item';
+                card.appendChild(img);
+            }
+
+            const tag = document.createElement('p');
+            tag.className = 'tag';
+            tag.textContent = item.type + ' ITEM';
+
+            const title = document.createElement('h2');
+            title.textContent = item.itemName;
+
+            const description = document.createElement('p');
+            description.textContent = item.description;
+
+            const location = document.createElement('p');
+            location.textContent = 'Location: ' + item.location;
+
+            const date = document.createElement('p');
+            date.textContent = 'Date: ' +
+                new Date(item.date).toLocaleDateString();
+
+            const statusText = item.status || 'Pending';
+            const status = createStatus(statusText);
+
+            card.append(
+                tag,
+                title,
+                description,
+                location,
+                date,
+                status
+            );
+
+            // Claim option only for available Found items
+            if (item.type === 'Found' && statusText === 'Pending') {
+                const form = document.createElement('div');
+                form.className = 'claim-form';
+
+                const label = document.createElement('p');
+                label.textContent =
+                    'Is this your item? Explain how you can identify it:';
+
+                const textarea = document.createElement('textarea');
+                textarea.placeholder =
+                    'Example: Please mention identifying marks, colour, contents or other details...';
+                textarea.maxLength = 1000;
+
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'claim-btn';
+                button.textContent = 'Submit Claim';
+
+                const feedback = document.createElement('p');
+                feedback.className = 'claim-feedback';
+                feedback.setAttribute('aria-live', 'polite');
+
+                button.addEventListener('click', () => {
+                    submitClaim(item._id, textarea, button, feedback);
+                });
+
+                form.append(label, textarea, button, feedback);
+                card.appendChild(form);
+            }
+
+            itemsBox.appendChild(card);
+        });
+
+    } catch (error) {
+        message.textContent = error.message;
+    }
+}
+
+// Load student's claim requests
+async function loadMyClaims() {
+    claimsMessage.textContent = 'Loading your claims...';
+    myClaimsBox.replaceChildren();
+
+    try {
+        const response = await fetch('/api/my-claims');
+
+        if (response.status === 401) {
+            window.location.replace('login.html');
+            return;
+        }
+
+        if (!response.ok) {
+            throw new Error('Unable to load claim requests.');
+        }
+
+        const claims = await response.json();
+
+        if (!Array.isArray(claims) || claims.length === 0) {
+            claimsMessage.textContent = 'You have not submitted any claims yet.';
+            return;
+        }
+
+        claimsMessage.textContent =
+            claims.length + ' claim request(s) found.';
+
+        claims.forEach(claim => {
+            const card = document.createElement('div');
+            card.className = 'claim-card';
+
+            const item = claim.item || {};
+
+            const title = document.createElement('h3');
+            title.textContent = item.itemName || 'Item details unavailable';
+
+            const reason = document.createElement('p');
+            reason.textContent = 'Your explanation: ' +
+                (claim.message || 'Not provided');
+
+            const date = document.createElement('p');
+            date.textContent = 'Request date: ' +
+                (claim.createdAt
+                    ? new Date(claim.createdAt).toLocaleDateString()
+                    : 'Not available');
+
+            const status = createStatus(claim.status);
+
+            card.append(title, reason, date, status);
+            myClaimsBox.appendChild(card);
+        });
+
+    } catch (error) {
+        claimsMessage.textContent = error.message;
+    }
+}
+
+// Start page
+async function startSearchPage() {
+    const loggedIn = await checkLogin();
+
+    if (!loggedIn) return;
+
+    searchInput.addEventListener('input', loadItems);
+    typeSelect.addEventListener('change', loadItems);
+
+    await Promise.all([
+        loadItems(),
+        loadMyClaims()
+    ]);
+}
+
+startSearchPage();
+</script>
+
+</body>
+</html>

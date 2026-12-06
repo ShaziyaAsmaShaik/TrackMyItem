@@ -1,0 +1,135 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Registration - TrackMyItem</title>
+    <style>
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f0f4ff;
+            display: grid;
+            place-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            padding: 30px;
+            width: 100%;
+            max-width: 420px;
+            border-radius: 14px;
+            box-shadow: 0 5px 25px #0001;
+        }
+
+        h1 { text-align: center; color: #263b80; }
+        p { text-align: center; color: #666; }
+
+        input {
+            width: 100%;
+            padding: 13px;
+            margin: 9px 0;
+            border: 1px solid #ccc;
+            border-radius: 7px;
+        }
+
+        button {
+            width: 100%;
+            padding: 13px;
+            margin-top: 12px;
+            border: 0;
+            border-radius: 7px;
+            background: #304caa;
+            color: white;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        #message { margin-top: 15px; font-weight: bold; }
+        a { color: #304caa; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>TrackMyItem</h1>
+        <p>Student Registration</p>
+
+        <form id="registerForm">
+            <input
+                type="text"
+                id="name"
+                placeholder="Full Name"
+                required
+            >
+
+            <input
+                type="email"
+                id="email"
+                placeholder="College Email (@vvit.net)"
+                required
+            >
+
+            <input
+                type="text"
+                id="college"
+                placeholder="College Name (Example: VVIT)"
+                required
+            >
+
+            <input
+                type="password"
+                id="password"
+                placeholder="Password (minimum 8 characters)"
+                minlength="8"
+                required
+            >
+
+            <button type="submit">Register</button>
+        </form>
+
+        <p id="message"></p>
+        <p>Already registered? <a href="login.html">Login here</a></p>
+    </div>
+
+    <script>
+        document.getElementById('registerForm')
+            .addEventListener('submit', async function(e) {
+                e.preventDefault();
+
+                const message = document.getElementById('message');
+                message.textContent = 'Registering...';
+
+                try {
+                    const response = await fetch('/api/register', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            name: document.getElementById('name').value.trim(),
+                            email: document.getElementById('email').value.trim(),
+                            college: document.getElementById('college').value.trim(),
+                            password: document.getElementById('password').value
+                        })
+                    });
+
+                    const result = await response.json();
+                    message.textContent = result.message || 'Registration completed.';
+
+                    if (response.ok) {
+                        this.reset();
+                    }
+                } catch (error) {
+                    message.textContent =
+                        'Unable to connect to server. Please try again.';
+                    console.error(error);
+                }
+            });
+    </script>
+</body>
+</html>
