@@ -1,3 +1,4 @@
+
 const dns = require('dns');
 dns.setServers(['8.8.8.8', '8.8.4.4']);
 
@@ -14,6 +15,23 @@ const fs = require('fs');
 const app = express();
 const PORT = process.env.PORT || 5000;
 
+// Render reverse proxy configuration
+app.set('trust proxy', 1);
+
+// ==========================================
+// ENVIRONMENT VALIDATION
+// ==========================================
+
+if (!process.env.MONGODB_URI) {
+    console.error('MONGODB_URI is missing.');
+    process.exit(1);
+}
+
+if (!process.env.SESSION_SECRET) {
+    console.error('SESSION_SECRET is missing.');
+    process.exit(1);
+}
+
 // ==========================================
 // MIDDLEWARE
 // ==========================================
@@ -22,7 +40,8 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 app.use(session({
-secret: process.env.SESSION_SECRET,
+    name: 'trackmyitem.sid',
+    secret: process.env.SESSION_SECRET,
     resave: false,
     saveUninitialized: false,
     cookie: {
@@ -220,7 +239,8 @@ async function requireLogin(req, res, next) {
         next();
 
     } catch (error) {
-        console.error('Authentication error:', error.message);
+        console.error('Authentication error:', error);
+
         res.status(500).json({
             message: 'Authentication failed.'
         });
@@ -300,7 +320,7 @@ app.post('/api/register', async (req, res) => {
         });
 
     } catch (error) {
-        console.error('Registration error:', error.message);
+        console.error('Registration error:', error);
 
         res.status(500).json({
             message: 'Unable to register.'
@@ -346,7 +366,7 @@ async function loginWithRole(req, res, role) {
 
         req.session.regenerate((error) => {
             if (error) {
-                console.error('Session error:', error.message);
+                console.error('Session regenerate error:', error);
 
                 return res.status(500).json({
                     message: 'Unable to create login session.'
@@ -358,14 +378,14 @@ async function loginWithRole(req, res, role) {
 
             req.session.save((saveError) => {
                 if (saveError) {
-                    console.error('Session save error:', saveError.message);
+                    console.error('Session save error:', saveError);
 
                     return res.status(500).json({
                         message: 'Unable to save login session.'
                     });
                 }
 
-                res.json({
+                return res.status(200).json({
                     message: 'Login successful.',
                     role: user.role,
                     name: user.name,
@@ -375,7 +395,7 @@ async function loginWithRole(req, res, role) {
         });
 
     } catch (error) {
-        console.error('Login error:', error.message);
+        console.error('Login error:', error);
 
         res.status(500).json({
             message: 'Unable to login.'
@@ -417,7 +437,7 @@ app.post('/api/logout', requireLogin, (req, res) => {
             });
         }
 
-        res.clearCookie('connect.sid');
+        res.clearCookie('trackmyitem.sid');
 
         res.json({
             message: 'Logged out successfully.'
@@ -496,12 +516,7 @@ app.post(
                 status: 'Pending'
             });
 
-            console.log(
-                'New item saved:',
-                item.itemName,
-                '| Type:',
-                item.type
-            );
+            console.log('New student item saved:', item.itemName);
 
             res.status(201).json({
                 message: cleanType + ' item reported successfully!',
@@ -509,7 +524,7 @@ app.post(
             });
 
         } catch (error) {
-            console.error('Item report error:', error.message);
+            console.error('Item report error:', error);
 
             res.status(500).json({
                 message: 'Unable to submit item.'
@@ -520,7 +535,6 @@ app.post(
 
 // ==========================================
 // GUEST REPORTS LOST OR FOUND ITEMS
-// NO LOGIN REQUIRED
 // ==========================================
 
 app.post(
@@ -601,12 +615,7 @@ app.post(
                 status: 'Pending'
             });
 
-            console.log(
-                'Guest item saved:',
-                item.itemName,
-                '| Type:',
-                item.type
-            );
+            console.log('Guest item saved:', item.itemName);
 
             res.status(201).json({
                 message: cleanType + ' item reported successfully!',
@@ -619,7 +628,7 @@ app.post(
             });
 
         } catch (error) {
-            console.error('Guest report error:', error.message);
+            console.error('Guest report error:', error);
 
             res.status(500).json({
                 message: 'Unable to submit guest report.'
@@ -649,10 +658,12 @@ app.get(
             }
 
             if (search && search.trim()) {
-                const searchRegex = new RegExp(
-                    search.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'),
-                    'i'
+                const escapedSearch = search.trim().replace(
+                    /[.*+?^${}()|[\]\\]/g,
+                    '\\$&'
                 );
+
+                const searchRegex = new RegExp(escapedSearch, 'i');
 
                 filter.$or = [
                     { itemName: searchRegex },
@@ -661,7 +672,6 @@ app.get(
                 ];
             }
 
-            // Guest name and phone are private.
             const items = await Item.find(filter)
                 .select('-guestName -guestPhone')
                 .sort({ createdAt: -1 });
@@ -669,7 +679,7 @@ app.get(
             res.json(items);
 
         } catch (error) {
-            console.error('Search items error:', error.message);
+            console.error('Search items error:', error);
 
             res.status(500).json({
                 message: 'Unable to load items.'
@@ -759,7 +769,7 @@ app.post(
             });
 
         } catch (error) {
-            console.error('Claim submission error:', error.message);
+            console.error('Claim submission error:', error);
 
             res.status(500).json({
                 message: 'Unable to submit claim.'
@@ -787,7 +797,7 @@ app.get(
             res.json(claims);
 
         } catch (error) {
-            console.error('Student claims error:', error.message);
+            console.error('Student claims error:', error);
 
             res.status(500).json({
                 message: 'Unable to load your claims.'
@@ -813,7 +823,7 @@ app.get(
             res.json(items);
 
         } catch (error) {
-            console.error('Faculty items error:', error.message);
+            console.error('Faculty items error:', error);
 
             res.status(500).json({
                 message: 'Unable to load faculty items.'
@@ -872,7 +882,7 @@ app.patch(
             });
 
         } catch (error) {
-            console.error('Item status error:', error.message);
+            console.error('Item status error:', error);
 
             res.status(500).json({
                 message: 'Unable to update item status.'
@@ -907,7 +917,7 @@ app.get(
             res.json(claims.filter(claim => claim.item));
 
         } catch (error) {
-            console.error('Faculty claims error:', error.message);
+            console.error('Faculty claims error:', error);
 
             res.status(500).json({
                 message: 'Unable to load claim requests.'
@@ -963,14 +973,22 @@ app.patch(
                 const itemId = claim.item._id;
                 const photoPath = claim.item.photo;
 
-                const deletedItem = await Item.findOneAndDelete({
-                    _id: itemId,
-                    college: req.user.college,
-                    type: 'Found',
-                    status: 'Pending'
-                });
+                const updatedItem = await Item.findOneAndUpdate(
+                    {
+                        _id: itemId,
+                        college: req.user.college,
+                        type: 'Found',
+                        status: 'Pending'
+                    },
+                    {
+                        $set: { status: 'Claimed' }
+                    },
+                    {
+                        new: true
+                    }
+                );
 
-                if (!deletedItem) {
+                if (!updatedItem) {
                     return res.status(409).json({
                         message: 'Item is no longer available.'
                     });
@@ -990,23 +1008,6 @@ app.patch(
                     }
                 );
 
-                if (photoPath) {
-                    const filename = path.basename(photoPath);
-                    const photoFile = path.join(
-                        uploadDirectory,
-                        filename
-                    );
-
-                    fs.unlink(photoFile, (error) => {
-                        if (error && error.code !== 'ENOENT') {
-                            console.error(
-                                'Photo deletion error:',
-                                error.message
-                            );
-                        }
-                    });
-                }
-
             } else {
                 claim.status = 'Rejected';
                 await claim.save();
@@ -1014,7 +1015,7 @@ app.patch(
 
             res.json({
                 message: status === 'Approved'
-                    ? 'Claim approved. Item deleted successfully.'
+                    ? 'Claim approved successfully.'
                     : 'Claim rejected successfully.',
                 claim: {
                     _id: claim._id,
@@ -1093,7 +1094,7 @@ app.patch(
             });
 
         } catch (error) {
-            console.error('Return update error:', error.message);
+            console.error('Return update error:', error);
 
             res.status(500).json({
                 message: 'Unable to update returned status.'
@@ -1101,6 +1102,12 @@ app.patch(
         }
     }
 );
+
+// ==========================================
+// SERVE UPLOADED PHOTOS
+// ==========================================
+
+app.use('/uploads', express.static(uploadDirectory));
 
 // ==========================================
 // UNKNOWN API ROUTES
@@ -1114,7 +1121,7 @@ app.use('/api', (req, res) => {
 });
 
 // ==========================================
-// STATIC FILES
+// STATIC FRONTEND FILES
 // ==========================================
 
 app.use(express.static(path.join(__dirname, 'public')));
@@ -1124,7 +1131,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 // ==========================================
 
 app.use((error, req, res, next) => {
-    console.error('Server error:', error.message);
+    console.error('Server error:', error);
 
     if (res.headersSent) {
         return next(error);
@@ -1139,24 +1146,15 @@ app.use((error, req, res, next) => {
 // CONNECT MONGODB AND START SERVER
 // ==========================================
 
-if (!process.env.MONGODB_URI) {
-    console.error('MONGODB_URI is missing in your .env file.');
-    process.exit(1);
-}
-
 mongoose.connect(process.env.MONGODB_URI)
     .then(() => {
         console.log('MongoDB Connected Successfully!');
 
         app.listen(PORT, () => {
-            console.log(
-                `TrackMyItem running at http://localhost:${PORT}`
-            );
+            console.log('TrackMyItem server started on port ' + PORT);
         });
     })
     .catch(error => {
-        console.error(
-            'MongoDB Connection Error:',
-            error.message
-        );
+        console.error('MongoDB Connection Error:', error);
+        process.exit(1);
     });
